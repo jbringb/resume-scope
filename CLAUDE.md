@@ -91,7 +91,7 @@ Root package `dev.jbringb.resume_scope`:
 4. **Never edit `db/generated/**`.** It's regenerated on every build, and edits are silently lost.
 5. **Never point jOOQ codegen's `target.directory` at hand-written sources.** Its cleanup once deleted every non-generated file under `src/main/java`.
 6. **No secrets in code, commits or output.** `OPENAI_API_KEY`, `API_KEY` and DB credentials come from the environment. Never print `smoke_test/.env`.
-7. **Dependency upgrades and CVE checks → the `upgrade-deps` skill.** jOOQ, the Flyway plugin and Spring AI are pinned in lockstep with Spring Boot; never bump them to "latest". Dependabot version updates are off; a monthly scheduled run uses the skill and opens a PR.
+7. **Dependency upgrades and CVE checks → the `upgrade-deps` skill.** jOOQ, the Flyway plugin and Spring AI are pinned in lockstep with Spring Boot; never bump them to "latest". It also covers the npm packages in `web/`. Dependabot version updates are off; a monthly scheduled run uses the skill and opens a PR.
 8. **Prompt, output-schema, model or Spring AI change → `python smoke_test/eval.py --repeat 3`** (the `scoring-eval` skill). Unit tests mock the LLM, so only the eval and the smoke test catch a scoring regression.
 
 ## Verifying a change
