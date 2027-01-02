@@ -79,6 +79,12 @@ class ApiKeyFlowIntegrationTest {
                 .value("Content-Security-Policy", csp -> assertThat(csp).contains("frame-ancestors 'none'"));
     }
 
+    // Without this a browser may reuse an old index.html that points at hashed files the new build no longer has.
+    @Test
+    void staticFilesAreRevalidatedBeforeReuse() {
+        web.get().uri("/openapi.json").exchange().expectHeader().valueEquals("Cache-Control", "no-cache");
+    }
+
     // Against the real router: percent-encoded or ";"-decorated paths still resolve to the controllers.
     @ParameterizedTest
     @ValueSource(strings = {"/%61pi/job-roles", "/api;x=1/job-roles"})

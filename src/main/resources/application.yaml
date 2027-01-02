@@ -23,6 +23,14 @@ spring:
     multipart:
       max-disk-usage-per-part: 20MB
 
+  # Browsers must ask whether the frontend files changed before reusing them (a cheap 304 when they
+  # haven't). Otherwise an old index.html can outlive a deploy and point at files that are gone.
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true
+
   flyway:
     enabled:   true
     locations: classpath:db/migration
