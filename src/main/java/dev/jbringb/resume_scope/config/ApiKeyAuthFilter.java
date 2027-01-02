@@ -2,6 +2,7 @@ package dev.jbringb.resume_scope.config;
 
 import dev.jbringb.resume_scope.repository.ApiKeyRepository;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,11 +64,17 @@ public class ApiKeyAuthFilter implements WebFilter {
         }
         return apiKeyRepo
                 .findActiveByHash(ApiKeyHashing.sha256Hex(provided))
+                // Resolve "no such key" before running the chain: the chain is a Mono<Void> and always completes
+                // empty, so a switchIfEmpty after it would also send a 401 on top of every successful response.
+                .map(Optional::of)
+                .defaultIfEmpty(Optional.empty())
                 .flatMap(key -> {
-                    exchange.getAttributes().put(API_KEY_ID_ATTRIBUTE, key.getId());
+                    if (key.isEmpty()) {
+                        return unauthorized(exchange);
+                    }
+                    exchange.getAttributes().put(API_KEY_ID_ATTRIBUTE, key.get().getId());
                     return chain.filter(exchange);
-                })
-                .switchIfEmpty(Mono.defer(() -> unauthorized(exchange)));
+                });
     }
 
     // Runs before the dispatcher, so the @RestControllerAdvice can't reach it — emit an RFC 7807

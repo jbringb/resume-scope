@@ -91,6 +91,25 @@ class ApiKeyAuthFilterTest {
     }
 
     @Test
+    void leavesACompletedResponseAloneForACorrectKey() {
+        var filter = filterWithKey("any-configured-key");
+        var record = new ApiKeyRecord();
+        record.setId(UUID.randomUUID());
+        when(apiKeyRepo.findActiveByHash(anyString())).thenReturn(Mono.just(record));
+        var exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/job-roles").header("X-API-Key", "secret"));
+
+        // Commits the response like a real handler does; touching its headers afterwards throws.
+        filter.filter(exchange, ex -> {
+                    ex.getResponse().setStatusCode(HttpStatus.OK);
+                    return ex.getResponse().setComplete();
+                })
+                .block();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
     void leavesNonApiPathsOpen() {
         var filter = filterWithKey("any-configured-key");
         var passed = new AtomicBoolean(false);
