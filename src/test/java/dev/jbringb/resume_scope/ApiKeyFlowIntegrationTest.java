@@ -1,9 +1,15 @@
 package dev.jbringb.resume_scope;
 
+import dev.jbringb.resume_scope.api.dto.JobRoleRequest;
+import java.net.URI;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -47,9 +53,25 @@ class ApiKeyFlowIntegrationTest {
     @Autowired
     WebTestClient web;
 
+    @LocalServerPort
+    int port;
+
     @Test
     void missingKey_isRejected() {
         web.get().uri("/api/job-roles").exchange().expectStatus().isUnauthorized();
+    }
+
+    // Against the real router: percent-encoded or ";"-decorated paths still resolve to the controllers.
+    @ParameterizedTest
+    @ValueSource(strings = {"/%61pi/job-roles", "/api;x=1/job-roles"})
+    void missingKey_isRejectedForEncodedApiPaths(String path) {
+        web.method(HttpMethod.POST)
+                .uri(URI.create("http://localhost:" + port + path))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(new JobRoleRequest("title", "description", "requirements"))
+                .exchange()
+                .expectStatus()
+                .isUnauthorized();
     }
 
     @Test

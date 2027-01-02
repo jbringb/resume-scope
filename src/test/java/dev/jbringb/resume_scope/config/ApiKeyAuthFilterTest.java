@@ -7,9 +7,13 @@ import static org.mockito.Mockito.when;
 
 import dev.jbringb.resume_scope.db.generated.tables.records.ApiKeyRecord;
 import dev.jbringb.resume_scope.repository.ApiKeyRepository;
+import java.net.URI;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -107,6 +111,20 @@ class ApiKeyAuthFilterTest {
                 .block();
 
         assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    // The router decodes each path segment and ignores ";" parameters, so these reach the same controllers.
+    @ParameterizedTest
+    @ValueSource(strings = {"/%61pi/job-roles", "/%61%70%69/job-roles", "/api;x=1/job-roles", "/%61pi;x=.y/job-roles"})
+    void rejectsMissingHeaderForEncodedSpellingsOfTheApiPath(String path) {
+        var filter = filterWithKey("any-configured-key");
+        var passed = new AtomicBoolean(false);
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest.method(HttpMethod.POST, URI.create(path)));
+
+        filter.filter(exchange, recording(passed)).block();
+
+        assertThat(passed).isFalse();
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

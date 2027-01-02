@@ -16,6 +16,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 import reactor.core.publisher.Mono;
 
 /**
@@ -36,7 +38,10 @@ public class ApiKeyAuthFilter implements WebFilter {
     public static final String API_KEY_ID_ATTRIBUTE = "apiKeyId";
 
     private static final String HEADER = "X-API-Key";
-    private static final String PROTECTED_PREFIX = "/api/";
+
+    // Matched the way the router matches controllers (decoded segments, ";" parameters ignored). A prefix
+    // check on the raw path would let /%61pi/... or /api;x=1/... reach a controller without a key.
+    private static final PathPattern PROTECTED_PATHS = PathPatternParser.defaultInstance.parse("/api/**");
 
     private final ApiKeyRepository apiKeyRepo;
 
@@ -52,7 +57,7 @@ public class ApiKeyAuthFilter implements WebFilter {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
-        if (!exchange.getRequest().getPath().value().startsWith(PROTECTED_PREFIX)) {
+        if (!PROTECTED_PATHS.matches(exchange.getRequest().getPath().pathWithinApplication())) {
             return chain.filter(exchange);
         }
         if (!StringUtils.hasText(legacyApiKey)) {

@@ -63,7 +63,7 @@ Root package `dev.jbringb.resume_scope`:
 
 ## API keys and budget
 
-- `ApiKeyAuthFilter` checks `X-API-Key` on `/api/**` against the `api_key` table by SHA-256 hash (never plaintext), and stores the key id on the exchange (`ApiKeyAuthFilter.resolvedApiKeyId`). `/health` is always open; it's the platform health check.
+- `ApiKeyAuthFilter` checks `X-API-Key` on `/api/**` (matched like the router does, so never replace it with a raw-path prefix check) against the `api_key` table by SHA-256 hash (never plaintext), and stores the key id on the exchange (`ApiKeyAuthFilter.resolvedApiKeyId`). `/health` is always open; it's the platform health check.
 - Auth is on **iff** `security.api-key` / `API_KEY` is set. This is decided from config at startup, so there's no fail-open window while seeding. Unset means open (local/dev).
 - `ApiKeySeeder` upserts `API_KEY` as the row `"default"` on every boot (`ON CONFLICT DO NOTHING`). Further keys currently need a manual `INSERT`; there's no admin endpoint.
 - Budget: the key's `monthly_budget_eur`, else `analysis.cost.monthly-budget-eur`. Usage is summed per `analysis_run.api_key_id` (`IS NULL` when auth is off).
