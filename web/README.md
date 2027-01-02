@@ -11,7 +11,7 @@ The Angular frontend for the ResumeScope API. It's a shell for now: layout, navi
   - Requests go through Angular's `HttpClient`, so the interceptors apply to them.
 - **Tests and tooling:** Vitest through the Angular CLI, ESLint (angular-eslint) and Prettier.
 
-`package.json` `overrides` force `js-yaml` ≥ 4.3 under `@hey-api/json-schema-ref-parser`. It's a build-time-only fix for a CPU denial-of-service advisory in js-yaml 4.2 (quadratic CPU on YAML merge keys). Drop it once that parser ships a newer js-yaml itself (`npm ls js-yaml`).
+`package.json` `overrides` force patched versions of `js-yaml`, `cross-spawn` and `semver` under the `@hey-api` packages, which pin older, vulnerable ones. They only run at build time, never in the browser. Drop an override once `@hey-api/openapi-ts` ships the fix itself (`npm ls js-yaml cross-spawn semver`).
 
 ## Run
 
