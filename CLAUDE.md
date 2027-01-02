@@ -136,7 +136,7 @@ cd web && npm ci && npm start                 # frontend dev server on :4200, pr
 - `application.yaml` holds the defaults; `application-local-vllm.yaml` is the `local-vllm` profile.
 - **DB (app):** `PGHOST`/`PGPORT`/`PGDATABASE`/`PGUSER`/`PGPASSWORD` feed both R2DBC (`spring.r2dbc.*`) and Flyway (`spring.flyway.url`). Override with `SPRING_R2DBC_URL` / `SPRING_DATASOURCE_URL` (Flyway's JDBC URL).
 - **DB (Gradle `flyway*` tasks):** `DB_URL`/`DB_USER`/`DB_PASSWORD` (or `-Pdb.url=` etc.), default `jdbc:postgresql://localhost:5432/resumescope`.
-- **AI:** `OPENAI_API_KEY` (required at runtime), optional `OPENAI_BASE_URL`, `OPENAI_MODEL`. The LLM call times out after `spring.http.client.read-timeout` (60s).
+- **AI:** `OPENAI_API_KEY` (required at runtime), optional `OPENAI_BASE_URL`, `OPENAI_MODEL`. The LLM call times out after `spring.ai.openai.timeout` (60s).
 - **Auth:** `API_KEY`; see API keys above. If the auth contract changes, update `openapi.json`'s `ApiKeyAuth` scheme.
 - **Analysis:** `ANALYSIS_RUN_TIMEOUT_MINUTES` (10), `ANALYSIS_COST_MONTHLY_BUDGET_EUR` (5.00).
 - **Server:** `PORT` (8086). Only `/actuator/prometheus` is exposed; the custom metrics `resumescope.analysis.*` are defined in `CvAnalyzerService`, and the dashboards are in `deploy/grafana/`.
