@@ -30,7 +30,7 @@ import reactor.core.publisher.Mono;
  */
 @Slf4j
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 1) // after SecurityHeadersFilter, so the 401s carry its headers
 @RequiredArgsConstructor
 public class ApiKeyAuthFilter implements WebFilter {
 

@@ -33,6 +33,7 @@ Root package `dev.jbringb.resume_scope`:
   - `PersistenceConfiguration`: the jOOQ `DSLContext` built on the R2DBC `ConnectionFactory`, which makes Boot's JDBC jOOQ auto-config back off.
   - `ApiKeyAuthFilter`, `ApiKeySeeder`, `ApiKeyHashing`.
   - `GlobalExceptionHandler`: errors as `ProblemDetail`.
+  - `SecurityHeadersFilter`: CSP, `nosniff`, no framing and no referrer on every response.
   - `SpaFallbackFilter`: serves `index.html` for the Angular app's client-side routes; never for `/api`, `/actuator`, `/health` or file paths.
 - `pdf/PdfTextExtractor`: PDFBox to text.
 - `db/generated/`: jOOQ code generated into `build/generated-jooq` on every compile from the migration SQL (no database needed). Not committed; never edit it.

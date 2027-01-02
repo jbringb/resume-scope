@@ -1,5 +1,7 @@
 package dev.jbringb.resume_scope;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import dev.jbringb.resume_scope.api.dto.JobRoleRequest;
 import java.net.URI;
 import org.junit.jupiter.api.Test;
@@ -59,6 +61,22 @@ class ApiKeyFlowIntegrationTest {
     @Test
     void missingKey_isRejected() {
         web.get().uri("/api/job-roles").exchange().expectStatus().isUnauthorized();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/health", "/api/job-roles", "/openapi.json"})
+    void everyResponseCarriesTheSecurityHeaders(String path) {
+        web.get()
+                .uri(path)
+                .exchange()
+                .expectHeader()
+                .valueEquals("X-Content-Type-Options", "nosniff")
+                .expectHeader()
+                .valueEquals("X-Frame-Options", "DENY")
+                .expectHeader()
+                .valueEquals("Referrer-Policy", "no-referrer")
+                .expectHeader()
+                .value("Content-Security-Policy", csp -> assertThat(csp).contains("frame-ancestors 'none'"));
     }
 
     // Against the real router: percent-encoded or ";"-decorated paths still resolve to the controllers.
