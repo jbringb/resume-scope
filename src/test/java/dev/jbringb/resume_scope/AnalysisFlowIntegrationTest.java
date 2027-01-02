@@ -270,6 +270,16 @@ class AnalysisFlowIntegrationTest {
     }
 
     @Test
+    void uploadPdfs_rejectsAnUnreadablePdfWith400() {
+        upload(createJobRole(), "not a pdf".getBytes(StandardCharsets.UTF_8))
+                .expectStatus()
+                .isBadRequest()
+                .expectBody()
+                .jsonPath("$.detail")
+                .isEqualTo("Not a readable PDF (corrupt or password-protected): alice.pdf");
+    }
+
+    @Test
     void unknownRole_returnsProblemJsonNotFound() {
         web.get()
                 .uri("/api/job-roles/{id}", UUID.randomUUID())

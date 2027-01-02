@@ -5,6 +5,7 @@ import dev.jbringb.resume_scope.db.generated.tables.records.CandidateRecord;
 import dev.jbringb.resume_scope.pdf.PdfTextExtractor;
 import dev.jbringb.resume_scope.repository.CandidateRepository;
 import dev.jbringb.resume_scope.repository.JobRoleRepository;
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -76,7 +77,13 @@ public class CandidateService {
     // PDFBox parsing is blocking/CPU-bound — offload it (a legitimate use of boundedElastic).
     private Mono<FileWithText> extractText(FileBytes file) {
         return Mono.fromCallable(() -> new FileWithText(file.filename(), pdfTextExtractor.extract(file.bytes())))
-                .subscribeOn(Schedulers.boundedElastic());
+                .subscribeOn(Schedulers.boundedElastic())
+                .onErrorMap(
+                        IOException.class,
+                        e -> new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Not a readable PDF (corrupt or password-protected): " + file.filename(),
+                                e));
     }
 
     private static ResponseStatusException tooLarge() {

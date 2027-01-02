@@ -573,7 +573,7 @@
         }
       },
       "BadRequest": {
-        "description": "Invalid request (e.g. no PDF, no candidates to analyze, or bean-validation failure with field-level errors).",
+        "description": "Invalid request (e.g. not a readable PDF, no candidates to analyze, or bean-validation failure with field-level errors).",
         "content": {
           "application/problem+json": {
             "schema": { "$ref": "#/components/schemas/ProblemDetail" }
