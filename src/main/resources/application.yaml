@@ -14,15 +14,14 @@ spring:
     sql-dialect: postgres
 
   # Render errors as RFC 7807 application/problem+json. The GlobalExceptionHandler
-  # extends this for validation field errors and unexpected failures. multipart.* is a
-  # framework-level backstop for CV uploads, in addition to the hard cap enforced in
-  # CandidateService (20MB per file) — rejects an oversized part before it's even fully read.
+  # extends this for validation field errors and unexpected failures. multipart.* rejects an
+  # oversized CV while it is still arriving; keep it equal to the hard cap in CandidateService
+  # (20MB per file). Without it Spring Boot stops every file at its own 1MB default.
   webflux:
     problemdetails:
       enabled: true
     multipart:
-      max-file-size: 20MB
-      max-request-size: 50MB
+      max-disk-usage-per-part: 20MB
 
   flyway:
     enabled:   true

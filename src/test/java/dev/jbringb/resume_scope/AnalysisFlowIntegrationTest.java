@@ -10,7 +10,9 @@ import dev.jbringb.resume_scope.api.dto.CandidateResponse;
 import dev.jbringb.resume_scope.api.dto.JobRoleResponse;
 import dev.jbringb.resume_scope.api.dto.TriggerAnalysisResponse;
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -256,6 +258,17 @@ class AnalysisFlowIntegrationTest {
                 .hasSize(0);
     }
 
+    // Guards the multipart config: the framework's own per-part limit defaults to 1MB, well below the 20MB we allow.
+    @Test
+    void uploadPdfs_acceptsFilesOverOneMegabyte() throws Exception {
+        upload(createJobRole(), paddedPdf(5)).expectStatus().isOk();
+    }
+
+    @Test
+    void uploadPdfs_rejectsFilesOverTheLimitWith413() throws Exception {
+        upload(createJobRole(), paddedPdf(21)).expectStatus().isEqualTo(413);
+    }
+
     @Test
     void unknownRole_returnsProblemJsonNotFound() {
         web.get()
@@ -293,8 +306,12 @@ class AnalysisFlowIntegrationTest {
     }
 
     private void uploadPdf(UUID roleId) throws Exception {
+        upload(roleId, samplePdf()).expectStatus().isOk();
+    }
+
+    private WebTestClient.ResponseSpec upload(UUID roleId, byte[] file) {
         var builder = new MultipartBodyBuilder();
-        builder.part("files", new ByteArrayResource(samplePdf()) {
+        builder.part("files", new ByteArrayResource(file) {
                     @Override
                     public String getFilename() {
                         return "alice.pdf";
@@ -302,13 +319,11 @@ class AnalysisFlowIntegrationTest {
                 })
                 .contentType(MediaType.APPLICATION_PDF);
 
-        web.post()
+        return web.post()
                 .uri("/api/job-roles/{id}/candidates", roleId)
                 .contentType(MediaType.MULTIPART_FORM_DATA)
                 .body(BodyInserters.fromMultipartData(builder.build()))
-                .exchange()
-                .expectStatus()
-                .isOk();
+                .exchange();
     }
 
     private UUID triggerAnalysis(UUID roleId) {
@@ -322,6 +337,16 @@ class AnalysisFlowIntegrationTest {
                 .getResponseBody();
         assertThat(trigger).isNotNull();
         return trigger.runId();
+    }
+
+    // A valid PDF followed by ignored trailing bytes, to reach a given size.
+    private static byte[] paddedPdf(int megabytes) throws Exception {
+        var pdf = samplePdf();
+        var comment = "\n%".getBytes(StandardCharsets.UTF_8);
+        var padded = Arrays.copyOf(pdf, megabytes * 1024 * 1024);
+        Arrays.fill(padded, pdf.length, padded.length, (byte) 'x');
+        System.arraycopy(comment, 0, padded, pdf.length, comment.length);
+        return padded;
     }
 
     private static byte[] samplePdf() throws Exception {

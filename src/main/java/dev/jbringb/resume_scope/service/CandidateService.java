@@ -47,8 +47,10 @@ public class CandidateService {
     // partial failure.
     public Mono<List<CandidateResponse>> uploadPdfs(UUID jobRoleId, Flux<FilePart> files) {
         return ensureJobRole(jobRoleId)
-                .thenMany(files.concatMap(this::readFileBytes))
-                .concatMap(fb -> extractText(fb.bytes()).map(text -> new FileWithText(fb.filename(), text)))
+                // The multipart parser enforces the same cap while the body is still arriving. Each file is read and
+                // extracted before the next one, so a batch never holds more than one PDF in heap.
+                .thenMany(files.onErrorMap(DataBufferLimitException.class, e -> tooLarge())
+                        .concatMap(part -> readFileBytes(part).flatMap(this::extractText)))
                 .collectList()
                 .flatMap(filesWithText -> transactionRunner.runInTransaction(ctx -> Flux.fromIterable(filesWithText)
                         .concatMap(f -> candidateRepo.insert(ctx, jobRoleId, f.filename(), f.text()))
@@ -72,18 +74,20 @@ public class CandidateService {
     }
 
     // PDFBox parsing is blocking/CPU-bound — offload it (a legitimate use of boundedElastic).
-    private Mono<String> extractText(byte[] bytes) {
-        return Mono.fromCallable(() -> pdfTextExtractor.extract(bytes)).subscribeOn(Schedulers.boundedElastic());
+    private Mono<FileWithText> extractText(FileBytes file) {
+        return Mono.fromCallable(() -> new FileWithText(file.filename(), pdfTextExtractor.extract(file.bytes())))
+                .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    private static ResponseStatusException tooLarge() {
+        return new ResponseStatusException(
+                HttpStatus.CONTENT_TOO_LARGE,
+                "A file exceeds the %dMB upload limit".formatted(MAX_UPLOAD_BYTES / (1024 * 1024)));
     }
 
     private Mono<FileBytes> readFilePart(FilePart part) {
         return DataBufferUtils.join(part.content(), MAX_UPLOAD_BYTES)
-                .onErrorMap(
-                        DataBufferLimitException.class,
-                        e -> new ResponseStatusException(
-                                HttpStatus.CONTENT_TOO_LARGE,
-                                "File exceeds the %dMB upload limit: %s"
-                                        .formatted(MAX_UPLOAD_BYTES / (1024 * 1024), part.filename())))
+                .onErrorMap(DataBufferLimitException.class, e -> tooLarge())
                 .map(dataBuffer -> {
                     byte[] bytes = new byte[dataBuffer.readableByteCount()];
                     dataBuffer.read(bytes);

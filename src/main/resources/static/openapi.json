@@ -207,7 +207,8 @@
             }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "404": { "$ref": "#/components/responses/NotFound" }
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "413": { "$ref": "#/components/responses/ContentTooLarge" }
         }
       }
     },
@@ -589,6 +590,14 @@
       },
       "InternalServerError": {
         "description": "Unexpected server error. The body carries a generic message; the cause is logged server-side only.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+          }
+        }
+      },
+      "ContentTooLarge": {
+        "description": "An uploaded file is over the 20 MB limit.",
         "content": {
           "application/problem+json": {
             "schema": { "$ref": "#/components/schemas/ProblemDetail" }
